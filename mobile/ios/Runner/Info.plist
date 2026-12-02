@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>VYUHA TRACE</string>
+    <key>CFBundleName</key>
+    <string>vyuha_trace_mobile</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>VYUHA TRACE uses your location only during active, explicitly consented sharing sessions.</string>
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>VYUHA TRACE uses background location only while you have an active sharing session and valid consent.</string>
+</dict>
+</plist>
