@@ -1,0 +1,415 @@
+%PDF-1.3
+%ºß¬à
+3 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 4 0 R
+>>
+endobj
+4 0 obj
+<<
+/Length 2938
+>>
+stream
+0.200025 w
+0 G
+BT
+/F2 16 Tf
+18.3999999999999986 TL
+0 g
+48. 793.8899999999999864 Td
+(VYUHA TRACE — OSINT & Location Intelligence Report) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 769.8899999999999864 Td
+(Report Generated: 2026-12-02T18:25:32.451Z) Tj
+ET
+BT
+/F2 12 Tf
+13.7999999999999989 TL
+0 g
+48. 746.8899999999999864 Td
+(1. Investigation Overview) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+48. 726.8899999999999864 Td
+(Investigation ID: inv-test-1) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+48. 708.8899999999999864 Td
+(Target Type: DOMAIN | Status: completed) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+48. 690.8899999999999864 Td
+(Created: 2026-12-01T10:00:00Z | Completed: 2026-12-01T10:20:00Z) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+48. 672.8899999999999864 Td
+(Total Findings: 3) Tj
+ET
+BT
+/F2 12 Tf
+13.7999999999999989 TL
+0 g
+48. 650.8899999999999864 Td
+(2. Executive Summary & AI Analysis \(Secondary Interpretation\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+48. 630.8899999999999864 Td
+(AI Confidence: HIGH) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+48. 612.8899999999999864 Td
+(Test summary) Tj
+ET
+BT
+/F2 12 Tf
+13.7999999999999989 TL
+0 g
+48. 590.8899999999999864 Td
+(3. Findings, Evidence & Source References) Tj
+ET
+BT
+/F2 10 Tf
+11.5 TL
+0 g
+48. 570.8899999999999864 Td
+(• [dnspython_resolver] \(directly_observed_fact\) | HIGH / verified) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 552.8899999999999864 Td
+(  ID: f-101 | Ref: dns:example.com) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 535.8899999999999864 Td
+(  Collected: 2026-12-01T10:05:00Z) Tj
+ET
+BT
+/F2 10 Tf
+11.5 TL
+0 g
+48. 518.8899999999999864 Td
+(• [osint_username_github] \(provider_reported_info\) | MEDIUM / partial) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 500.8899999999999864 Td
+(  ID: f-102 | Ref: https://github.com/octocat) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 483.8899999999999864 Td
+(  Collected: 2026-12-01T10:10:00Z) Tj
+ET
+BT
+/F2 10 Tf
+11.5 TL
+0 g
+48. 466.8899999999999864 Td
+(• [ollama_synthesizer] \(ai_interpretation\) | LOW / verified) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 448.8899999999999864 Td
+(  ID: f-103 | Ref: ai:summary) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 431.8899999999999864 Td
+(  Collected: 2026-12-01T10:15:00Z) Tj
+ET
+BT
+/F2 12 Tf
+13.7999999999999989 TL
+0 g
+48. 410.8899999999999864 Td
+(4. Chronological Timeline) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 390.8899999999999864 Td
+(- 2026-12-01T10:05:00Z: dnspython_resolver \(dns:example.com\)) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 373.8899999999999864 Td
+(- 2026-12-01T10:10:00Z: osint_username_github \(https://github.com/octocat\)) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 356.8899999999999864 Td
+(- 2026-12-01T10:15:00Z: ollama_synthesizer \(ai:summary\)) Tj
+ET
+BT
+/F2 12 Tf
+13.7999999999999989 TL
+0 g
+48. 335.8899999999999864 Td
+(5. Limitations & Legal Disclaimers) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+48. 315.8899999999999864 Td
+(• Limit 1) Tj
+ET
+endstream
+endobj
+1 0 obj
+<</Type /Pages
+/Kids [3 0 R ]
+/Count 1
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+6 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+7 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+8 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+9 0 obj
+<<
+/Type /Font
+/BaseFont /Courier
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+10 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+11 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+12 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+13 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Roman
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+14 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+15 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Italic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+16 0 obj
+<<
+/Type /Font
+/BaseFont /Times-BoldItalic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+17 0 obj
+<<
+/Type /Font
+/BaseFont /ZapfDingbats
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+18 0 obj
+<<
+/Type /Font
+/BaseFont /Symbol
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+2 0 obj
+<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Font <<
+/F1 5 0 R
+/F2 6 0 R
+/F3 7 0 R
+/F4 8 0 R
+/F5 9 0 R
+/F6 10 0 R
+/F7 11 0 R
+/F8 12 0 R
+/F9 13 0 R
+/F10 14 0 R
+/F11 15 0 R
+/F12 16 0 R
+/F13 17 0 R
+/F14 18 0 R
+>>
+/XObject <<
+>>
+>>
+endobj
+19 0 obj
+<<
+/Producer (jsPDF 4.2.1)
+/CreationDate (D:20261202235532+05'30')
+>>
+endobj
+20 0 obj
+<<
+/Type /Catalog
+/Pages 1 0 R
+/OpenAction [3 0 R /FitH null]
+/PageLayout /OneColumn
+>>
+endobj
+xref
+0 21
+0000000000 65535 f 
+0000003142 00000 n 
+0000004959 00000 n 
+0000000015 00000 n 
+0000000152 00000 n 
+0000003199 00000 n 
+0000003324 00000 n 
+0000003454 00000 n 
+0000003587 00000 n 
+0000003724 00000 n 
+0000003847 00000 n 
+0000003976 00000 n 
+0000004108 00000 n 
+0000004244 00000 n 
+0000004372 00000 n 
+0000004499 00000 n 
+0000004628 00000 n 
+0000004761 00000 n 
+0000004863 00000 n 
+0000005207 00000 n 
+0000005293 00000 n 
+trailer
+<<
+/Size 21
+/Root 20 0 R
+/Info 19 0 R
+/ID [ <CC321F56CB81EF1FE851285EADF987C8> <CC321F56CB81EF1FE851285EADF987C8> ]
+>>
+startxref
+5397
+%%EOF
