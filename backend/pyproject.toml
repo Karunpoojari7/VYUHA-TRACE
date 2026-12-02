@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vyuha-trace-backend"
+version = "0.1.0"
+description = "VYUHA TRACE — Local-first OSINT and Location Intelligence Backend"
+readme = "../README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn[standard]==0.34.0",
+    "pydantic==2.10.4",
+    "pydantic-settings==2.7.1",
+    "sqlalchemy[asyncio]==2.0.36",
+    "asyncpg==0.30.0",
+    "psycopg[binary]==3.2.3",
+    "alembic==1.14.0",
+    "geoalchemy2==0.17.0",
+    "PyJWT==2.10.1",
+    "argon2-cffi==23.1.0",
+    "cryptography==44.0.0",
+    "celery==5.4.0",
+    "redis==6.2.0",
+    "httpx==0.28.1",
+    "dnspython==2.7.0",
+    "phonenumbers==8.13.52",
+    "email-validator==2.2.0",
+    "geoip2==4.8.1",
+    "python-multipart==0.0.20",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.4",
+    "pytest-asyncio==0.25.0",
+    "aiosqlite==0.20.0",
+    "respx==0.22.0",
+    "ruff==0.8.4",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
