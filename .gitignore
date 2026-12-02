@@ -71,3 +71,9 @@ mobile/.flutter-plugins-dependencies
 *.iml
 *.apk
 *.aab
+
+# Android Release Signing (never commit keystores or credentials)
+key.properties
+*.jks
+*.keystore
+*.p12
