@@ -31,3 +31,30 @@ class OsintJobResponse(BaseModel):
     started_at: datetime | None = None
     completed_at: datetime | None = None
     created_at: datetime
+
+
+class OsintCategoryLookupRequest(BaseModel):
+    value: str = Field(min_length=2, max_length=255)
+    idempotency_key: str | None = Field(default=None, max_length=128)
+
+
+class OsintMobileLookupRequest(BaseModel):
+    value: str = Field(min_length=3, max_length=64)
+    default_region: str | None = Field(default="IN", max_length=4)
+
+
+class OsintSourceHealthItem(BaseModel):
+    source_id: str
+    display_name: str
+    category: str
+    check_type: Literal["local", "network", "config"] = "network"
+    status: Literal["up", "down", "unconfigured"]
+    latency_ms: int | None = None
+    last_checked_utc: datetime
+    details: str
+
+
+class OsintSourcesHealthResponse(BaseModel):
+    checked_at_utc: datetime
+    overall_status: str
+    sources: list[OsintSourceHealthItem]

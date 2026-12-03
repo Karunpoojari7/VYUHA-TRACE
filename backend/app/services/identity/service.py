@@ -80,23 +80,50 @@ class IdentityService:
 
         limitations = [
             "Phone number analysis provides numbering-plan metadata only.",
+            "Original carrier allocation only; number portability may make this wrong.",
             "Phone numbers cannot independently reveal subscriber identity, call records, tower positions, or exact GPS coordinates.",
         ]
-        finding = IntelligenceFinding(
+        numbering_finding = IntelligenceFinding(
+            key="phone_numbering_plan",
+            label="Numbering Plan Validation",
+            value={k: v for k, v in meta.items() if k != "carrier_name"},
+            verification="verified" if is_valid else "unavailable",
+            confidence=0.95 if is_valid else 0.0,
             finding_type=FindingType.DIRECTLY_OBSERVED_FACT,
             source_name="phonenumbers",
             source_reference="libphonenumber_metadata",
-            verification_status=VerificationStatus.VERIFIED if is_valid else VerificationStatus.UNVERIFIED,
-            confidence_level=ConfidenceLevel.HIGH if is_valid else ConfidenceLevel.LOW,
+            verification_status=VerificationStatus.VERIFIED if is_valid else VerificationStatus.UNAVAILABLE,
+            confidence_level=ConfidenceLevel.HIGH if is_valid else ConfidenceLevel.UNVERIFIED,
             data=meta,
-            limitations=limitations,
+            evidence=f"libphonenumber parsed {normalized} (valid={is_valid})",
+            limitations=[limitations[0], limitations[2]],
+        )
+        carrier_name = meta.get("carrier_name")
+        carrier_finding = IntelligenceFinding(
+            key="phone_carrier",
+            label="Original Carrier Allocation",
+            value=carrier_name or "unavailable",
+            verification="inferred" if (is_valid and carrier_name) else "unavailable",
+            confidence=0.45 if (is_valid and carrier_name) else 0.0,
+            finding_type=FindingType.PROVIDER_REPORTED_INFO,
+            source_name="phonenumbers_carrier",
+            source_reference="libphonenumber_carrier_prefix",
+            verification_status=VerificationStatus.INFERRED if (is_valid and carrier_name) else VerificationStatus.UNAVAILABLE,
+            confidence_level=ConfidenceLevel.LOW if (is_valid and carrier_name) else ConfidenceLevel.UNVERIFIED,
+            data={
+                "carrier": carrier_name,
+                "status": "inferred" if (is_valid and carrier_name) else "unavailable",
+                "reason": None if (is_valid and carrier_name) else "No prefix carrier mapping available",
+            },
+            evidence="Prefix-based numbering-plan lookup only",
+            limitations=["Original carrier allocation only; number portability may make this wrong."],
         )
         return IdentityResponse(
             identifier_type="phone",
             normalized_value=normalized,
             is_valid=is_valid,
             metadata=meta,
-            findings=[finding],
+            findings=[numbering_finding, carrier_finding],
             limitations=limitations,
         )
 
@@ -309,23 +336,56 @@ class IdentityService:
         )
 
         limitations = [
-            "Luhn checksum and 15-digit format validation do not verify real-world device authenticity.",
+            "Luhn checksum and 15/16-digit format validation do not verify real-world device authenticity.",
+            "No local GSMA TAC database configured; only 8-digit TAC prefix extracted.",
             "IMEI numbers cannot be used for unauthorized device tracking or GPS lookup.",
         ]
-        finding = IntelligenceFinding(
+        luhn_finding = IntelligenceFinding(
+            key="imei_luhn",
+            label="IMEI / IMEISV Structural & Luhn Check",
+            value={
+                "format_valid": meta.get("format_valid"),
+                "format_type": meta.get("format_type"),
+                "luhn_applicable": meta.get("luhn_applicable"),
+                "luhn_valid": meta.get("luhn_valid"),
+                "tac": meta.get("tac"),
+            },
+            verification="verified" if is_valid else "unavailable",
+            confidence=1.0 if is_valid else 0.0,
             finding_type=FindingType.DIRECTLY_OBSERVED_FACT,
             source_name="imei_luhn_validator",
             source_reference="internal_luhn_check",
-            verification_status=VerificationStatus.VERIFIED if is_valid else VerificationStatus.UNVERIFIED,
-            confidence_level=ConfidenceLevel.HIGH if is_valid else ConfidenceLevel.LOW,
+            verification_status=VerificationStatus.VERIFIED if is_valid else VerificationStatus.UNAVAILABLE,
+            confidence_level=ConfidenceLevel.HIGH if is_valid else ConfidenceLevel.UNVERIFIED,
             data=meta,
-            limitations=limitations,
+            evidence=f"format_type={meta.get('format_type')}, luhn_valid={meta.get('luhn_valid')}",
+            limitations=[limitations[0], limitations[2]],
+        )
+        tac_finding = IntelligenceFinding(
+            key="imei_tac_db",
+            label="GSMA TAC Hardware Database",
+            value={"tac": meta.get("tac"), "found": False, "status": "unavailable"},
+            verification="unavailable",
+            confidence=0.0,
+            finding_type=FindingType.PROVIDER_REPORTED_INFO,
+            source_name="gsma_tac_database",
+            source_reference="local_tac_db",
+            verification_status=VerificationStatus.UNAVAILABLE,
+            confidence_level=ConfidenceLevel.UNVERIFIED,
+            data={
+                "tac": meta.get("tac"),
+                "found": False,
+                "status": "unavailable",
+                "reason": "No local GSMA TAC database configured; only 8-digit TAC prefix extracted.",
+            },
+            evidence="Local TAC lookup skipped (database not configured)",
+            limitations=["No local GSMA TAC database configured; hardware model lookup unavailable."],
         )
         return IdentityResponse(
             identifier_type="imei",
             normalized_value=normalized,
             is_valid=is_valid,
             metadata=meta,
-            findings=[finding],
+            findings=[luhn_finding, tac_finding],
             limitations=limitations,
         )

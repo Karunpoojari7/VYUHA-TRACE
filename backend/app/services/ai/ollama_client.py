@@ -73,6 +73,7 @@ class OllamaClient(BaseAIProvider):
             "prompt": bounded_prompt,
             "format": "json",
             "stream": False,
+            "think": False,
             "options": {"temperature": 0.1, "num_ctx": 4096},
         }
         for _attempt in range(retries + 1):

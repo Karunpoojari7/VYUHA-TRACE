@@ -66,6 +66,7 @@ async def test_owner_scoped_list_endpoints(client: AsyncClient) -> None:
         ra = await client.get(path, headers=headers_a)
         rb = await client.get(path, headers=headers_b)
         assert ra.status_code == 200, path
-        assert len(ra.json()) == 1, path
+        expected_a = 2 if path == "/api/v1/investigate" else 1
+        assert len(ra.json()) == expected_a, path
         assert rb.status_code == 200, path
         assert len(rb.json()) == 0, path

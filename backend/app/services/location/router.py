@@ -1,13 +1,33 @@
 """Location Service FastAPI router."""
 
-from fastapi import APIRouter, Depends, Query, status
+import asyncio
+
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.async_database import get_async_db
 from app.core.dependencies import get_current_user
 from app.core.exceptions import NotFoundError
+from app.core.security import decode_access_token
 from app.models.auth import User
+from app.repositories.audit_repository import AuditRepository
+from app.repositories.auth_repository import AuthRepository
 from app.services.location.models import LocationEvent
+from app.services.location.people_schemas import (
+    ConnectionPermissionsRequest,
+    ConnectionResponse,
+    ContactHistoryItemResponse,
+    InvitationCreateRequest,
+    InvitationCreateResponse,
+    InvitationPreviewResponse,
+    InvitationSummaryResponse,
+    InvitationTokenRequest,
+    SharedContactLocationResponse,
+    SharingControlRequest,
+    SharingStatusResponse,
+)
+from app.services.location.people_service import PeopleLocationService
 from app.services.location.schemas import (
     ConsentCreateRequest,
     ConsentResponse,
@@ -275,3 +295,252 @@ async def get_my_location_history(
         user_id=current_user.id, user_role=current_user.role_name, limit=limit
     )
     return [_to_event_response(e) for e in events]
+
+
+@router.delete("/me/history")
+async def delete_my_location_history(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> dict:
+    """Delete all location history events owned by the authenticated user."""
+    res = await db.execute(
+        delete(LocationEvent).where(LocationEvent.user_id == current_user.id)
+    )
+    deleted_count = int(res.rowcount or 0)
+    await AuditRepository(db).append(
+        event_type="location_history_deleted",
+        action="delete_my_location_history",
+        status="success",
+        actor_user_id=current_user.id,
+        actor_role=current_user.role_name,
+        resource_type="location_event",
+        details={"deleted_count": deleted_count},
+    )
+    await db.flush()
+    return {"success": True, "deleted_count": deleted_count}
+
+
+# ---------------------------------------------------------------------------
+# Consent-based People Location Sharing & Invitations
+# ---------------------------------------------------------------------------
+
+
+@router.post("/invitations", response_model=InvitationCreateResponse, status_code=status.HTTP_201_CREATED)
+async def create_location_invitation(
+    payload: InvitationCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> InvitationCreateResponse:
+    return await PeopleLocationService(db).create_invitation(
+        user_id=current_user.id, user_role=current_user.role_name, payload=payload
+    )
+
+
+@router.get("/invitations", response_model=list[InvitationSummaryResponse])
+async def list_location_invitations(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> list[InvitationSummaryResponse]:
+    return await PeopleLocationService(db).list_invitations(user_id=current_user.id)
+
+
+@router.post("/invitations/preview", response_model=InvitationPreviewResponse)
+async def preview_location_invitation(
+    payload: InvitationTokenRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> InvitationPreviewResponse:
+    return await PeopleLocationService(db).preview_invitation(token=payload.token)
+
+
+@router.post("/invitations/accept", response_model=ConnectionResponse)
+async def accept_location_invitation(
+    payload: InvitationTokenRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> ConnectionResponse:
+    return await PeopleLocationService(db).accept_invitation(
+        user_id=current_user.id,
+        user_role=current_user.role_name,
+        token=payload.token,
+        recipient_label=payload.relationship_label,
+    )
+
+
+@router.post("/invitations/reject")
+async def reject_location_invitation(
+    payload: InvitationTokenRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> dict:
+    return await PeopleLocationService(db).reject_invitation(
+        user_id=current_user.id, user_role=current_user.role_name, token=payload.token
+    )
+
+
+@router.delete("/invitations/{invitation_id}")
+async def revoke_location_invitation(
+    invitation_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> dict:
+    return await PeopleLocationService(db).revoke_invitation(
+        user_id=current_user.id, user_role=current_user.role_name, invitation_id=invitation_id
+    )
+
+
+@router.get("/connections", response_model=list[ConnectionResponse])
+async def list_location_connections(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> list[ConnectionResponse]:
+    return await PeopleLocationService(db).list_connections(user_id=current_user.id)
+
+
+@router.patch("/connections/{connection_id}/permissions", response_model=ConnectionResponse)
+async def update_connection_permissions(
+    connection_id: str,
+    payload: ConnectionPermissionsRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> ConnectionResponse:
+    return await PeopleLocationService(db).update_connection_permissions(
+        user_id=current_user.id,
+        user_role=current_user.role_name,
+        connection_id=connection_id,
+        payload=payload,
+    )
+
+
+@router.delete("/connections/{connection_id}")
+async def remove_location_connection(
+    connection_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> dict:
+    return await PeopleLocationService(db).remove_connection(
+        user_id=current_user.id, user_role=current_user.role_name, connection_id=connection_id
+    )
+
+
+@router.get("/sharing/status", response_model=SharingStatusResponse)
+async def get_sharing_status(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> SharingStatusResponse:
+    return await PeopleLocationService(db).get_sharing_status(user_id=current_user.id)
+
+
+@router.post("/sharing/control", response_model=SharingStatusResponse)
+async def control_sharing(
+    payload: SharingControlRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> SharingStatusResponse:
+    return await PeopleLocationService(db).control_sharing(
+        user_id=current_user.id, user_role=current_user.role_name, payload=payload
+    )
+
+
+@router.get("/people/shared", response_model=list[SharedContactLocationResponse])
+async def get_shared_people_locations(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> list[SharedContactLocationResponse]:
+    return await PeopleLocationService(db).get_shared_locations(user_id=current_user.id)
+
+
+@router.get("/people/{connection_id}/history", response_model=list[ContactHistoryItemResponse])
+async def get_contact_location_history(
+    connection_id: str,
+    date: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> list[ContactHistoryItemResponse]:
+    return await PeopleLocationService(db).get_contact_history(
+        user_id=current_user.id,
+        user_role=current_user.role_name,
+        connection_id=connection_id,
+        date_str=date,
+        limit=limit,
+    )
+
+
+@router.websocket("/stream")
+async def stream_shared_locations(
+    websocket: WebSocket,
+    db: AsyncSession = Depends(get_async_db),
+) -> None:
+    """Authenticated WebSocket stream of consented shared contact locations.
+
+    Authenticates via Authorization: Bearer <jwt> header or first-message JSON
+    handshake {"token": "<jwt>"} (never via URL query string), re-validates
+    token expiry, user status, and per-contact consent on every push, and
+    expires the SQLAlchemy identity map each cycle so revocations/pauses
+    take effect within 2 seconds.
+    """
+    auth_header = websocket.headers.get("authorization", "")
+    token: str | None = None
+    if auth_header.lower().startswith("bearer "):
+        token = auth_header[7:].strip()
+
+    await websocket.accept()
+    if not token:
+        try:
+            handshake = await asyncio.wait_for(websocket.receive_json(), timeout=5.0)
+            if isinstance(handshake, dict):
+                raw_tok = handshake.get("token")
+                if isinstance(raw_tok, str) and raw_tok.strip():
+                    token = raw_tok.strip()
+        except Exception:
+            await websocket.close(code=4401)
+            return
+
+    if not token:
+        await websocket.close(code=4401)
+        return
+
+    try:
+        previously_active: set[str] = set()
+        while True:
+            payload = decode_access_token(token)
+            user_id = payload["sub"]
+            db.expire_all()
+            user = await AuthRepository(db).get_user_by_id(user_id)
+            if user is None or user.status != "active":
+                await websocket.close(code=4401)
+                return
+
+            shared = await PeopleLocationService(db).get_shared_locations(user_id=user.id)
+            active_now = {
+                item.connection_id
+                for item in shared
+                if item.freshness in ("live", "stale", "last_known")
+            }
+            ended = sorted(previously_active - active_now)
+            if ended:
+                await websocket.send_json(
+                    {
+                        "type": "sharing_ended",
+                        "connection_ids": ended,
+                        "reason": "Contact paused, stopped, or revoked location sharing",
+                    }
+                )
+            previously_active = active_now
+
+            await websocket.send_json(
+                {
+                    "type": "shared_locations",
+                    "contacts": [item.model_dump(mode="json") for item in shared],
+                }
+            )
+            await asyncio.sleep(2)
+    except WebSocketDisconnect:
+        return
+    except Exception:
+        try:
+            await websocket.close(code=4401)
+        except Exception:
+            pass
+        return

@@ -7,6 +7,8 @@ from app.core.exceptions import NotFoundError
 from app.core.findings import IntelligenceFinding
 from app.models.investigation import Investigation
 from app.repositories.audit_repository import AuditRepository
+from app.services.osint.models import IntelligenceResult, OsintJob
+from app.services.osint.service import _to_finding
 from app.services.ai.analysis import analyze_intelligence, answer_investigation_question
 from app.services.ai.models import AIReport
 from app.services.ai.ollama_client import OllamaClient
@@ -90,15 +92,27 @@ class AIService:
         if payload.investigation_id:
             stmt = select(Investigation).where(Investigation.id == payload.investigation_id)
             inv = (await self.db.execute(stmt)).scalar_one_or_none()
-            if inv is None or inv.owner_user_id != user_id:
-                raise NotFoundError("Investigation not found")
-            if not findings and isinstance(inv.result_json, dict):
-                id_f = inv.result_json.get("identity", {}).get("findings", [])
-                osint_f = inv.result_json.get("osint", {}).get("findings", [])
-                corr_f = inv.result_json.get("correlations", [])
-                findings = [IntelligenceFinding(**x) for x in [*id_f, *osint_f, *corr_f]]
-            if location_ctx is None and isinstance(inv.result_json, dict):
-                location_ctx = inv.result_json.get("location")
+            if inv is not None:
+                if inv.owner_user_id != user_id:
+                    raise NotFoundError("Investigation not found")
+                if not findings and isinstance(inv.result_json, dict):
+                    id_f = inv.result_json.get("identity", {}).get("findings", [])
+                    osint_f = inv.result_json.get("osint", {}).get("findings", [])
+                    corr_f = inv.result_json.get("correlations", [])
+                    findings = [IntelligenceFinding(**x) for x in [*id_f, *osint_f, *corr_f]]
+                if location_ctx is None and isinstance(inv.result_json, dict):
+                    location_ctx = inv.result_json.get("location")
+            else:
+                ostmt = select(OsintJob).where(OsintJob.id == payload.investigation_id)
+                job = (await self.db.execute(ostmt)).scalar_one_or_none()
+                if job is None or job.requesting_user_id != user_id:
+                    raise NotFoundError("Investigation not found")
+                if not findings:
+                    fstmt = select(IntelligenceResult).where(
+                        IntelligenceResult.osint_job_id == job.id
+                    )
+                    frows = list((await self.db.execute(fstmt)).scalars().all())
+                    findings = [_to_finding(r) for r in frows]
 
         res = await answer_investigation_question(
             AIAskRequest(

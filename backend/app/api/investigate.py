@@ -14,7 +14,7 @@ from app.core.correlation import correlate_findings
 from app.core.dependencies import get_current_user
 from app.core.exceptions import NotFoundError
 from app.core.findings import IntelligenceFinding
-from app.core.security import compute_hmac_fingerprint, encrypt_sensitive
+from app.core.security import compute_hmac_fingerprint, decrypt_sensitive, encrypt_sensitive
 from app.models.auth import User
 from app.models.investigation import Investigation
 from app.repositories.audit_repository import AuditRepository
@@ -22,8 +22,9 @@ from app.services.ai.schemas import AIAnalyzeRequest
 from app.services.ai.service import AIService
 from app.services.identity.service import IdentityService
 from app.services.location.service import LocationService
+from app.services.osint.models import IntelligenceResult, OsintJob
 from app.services.osint.schemas import OsintJobCreateRequest
-from app.services.osint.service import OsintService
+from app.services.osint.service import OsintService, _to_finding
 from app.workers.investigate_worker import run_investigation_task
 
 router = APIRouter(prefix="/investigate", tags=["investigate"])
@@ -398,6 +399,29 @@ class InvestigationSummary(BaseModel):
     created_at: datetime
     completed_at: datetime | None = None
     ai_confidence: str = "unverified"
+    service_used: str = "unified"
+    finding_count: int = 0
+    target_preview: str | None = None
+
+
+def _mask_target(input_type: str, encrypted: str | None) -> str | None:
+    if not encrypted:
+        return None
+    try:
+        raw = decrypt_sensitive(encrypted).strip()
+    except Exception:
+        return None
+    if not raw:
+        return None
+    if input_type == "phone" and len(raw) > 4:
+        return f"{'*' * (len(raw) - 4)}{raw[-4:]}"
+    if input_type == "email" and "@" in raw:
+        local, domain = raw.split("@", 1)
+        prefix = local[:2] if len(local) > 2 else local[:1]
+        return f"{prefix}***@{domain}"
+    if input_type == "imei" and len(raw) > 4:
+        return f"{'*' * (len(raw) - 4)}{raw[-4:]}"
+    return raw
 
 
 @router.get("", response_model=list[InvestigationSummary])
@@ -406,29 +430,67 @@ async def list_investigations(
     offset: int = Query(default=0, ge=0),
     status_filter: str | None = Query(default=None, alias="status"),
     input_type: str | None = Query(default=None),
+    service: str | None = Query(default=None),
+    sort: Literal["newest", "oldest"] = Query(default="newest"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_async_db),
 ) -> list[InvestigationSummary]:
-    """List investigations owned by the authenticated user with optional filters and pagination."""
-    stmt = select(Investigation).where(Investigation.owner_user_id == current_user.id)
-    if status_filter:
-        stmt = stmt.where(Investigation.status == status_filter)
-    if input_type:
-        stmt = stmt.where(Investigation.input_type == input_type)
-    stmt = stmt.order_by(Investigation.created_at.desc()).offset(offset).limit(limit)
-    rows = list((await db.execute(stmt)).scalars().all())
-    return [
-        InvestigationSummary(
-            investigation_id=r.id,
-            input_type=r.input_type,
-            status=r.status,
-            cancelled=r.cancelled,
-            created_at=r.created_at,
-            completed_at=r.completed_at,
-            ai_confidence=str(r.result_json.get("ai_analysis", {}).get("confidence", "unverified")),
-        )
-        for r in rows
-    ]
+    """List unified investigations and OSINT jobs owned by the authenticated user."""
+    items: list[InvestigationSummary] = []
+
+    if service in (None, "unified", "all"):
+        stmt = select(Investigation).where(Investigation.owner_user_id == current_user.id)
+        if status_filter:
+            stmt = stmt.where(Investigation.status == status_filter)
+        if input_type:
+            stmt = stmt.where(Investigation.input_type == input_type)
+        rows = list((await db.execute(stmt)).scalars().all())
+        for r in rows:
+            rj = r.result_json if isinstance(r.result_json, dict) else {}
+            id_cnt = len(rj.get("identity", {}).get("findings", []))
+            osint_cnt = len(rj.get("osint", {}).get("findings", []))
+            corr_cnt = len(rj.get("correlations", []))
+            items.append(
+                InvestigationSummary(
+                    investigation_id=r.id,
+                    input_type=r.input_type,
+                    status=r.status,
+                    cancelled=r.cancelled,
+                    created_at=r.created_at,
+                    completed_at=r.completed_at,
+                    ai_confidence=str(rj.get("ai_analysis", {}).get("confidence", "unverified")),
+                    service_used="unified",
+                    finding_count=id_cnt + osint_cnt + corr_cnt,
+                    target_preview=_mask_target(r.input_type, r.normalized_input_encrypted),
+                )
+            )
+
+    if service in (None, "osint", "all"):
+        ostmt = select(OsintJob).where(OsintJob.requesting_user_id == current_user.id)
+        if status_filter:
+            ostmt = ostmt.where(OsintJob.status == status_filter)
+        if input_type:
+            ostmt = ostmt.where(OsintJob.query_type == input_type)
+        orows = list((await db.execute(ostmt)).scalars().all())
+        for j in orows:
+            fs = j.findings_summary if isinstance(j.findings_summary, dict) else {}
+            items.append(
+                InvestigationSummary(
+                    investigation_id=j.id,
+                    input_type=j.query_type,
+                    status=j.status,
+                    cancelled=j.cancelled,
+                    created_at=j.created_at,
+                    completed_at=j.completed_at,
+                    ai_confidence="unverified",
+                    service_used="osint",
+                    finding_count=int(fs.get("finding_count", 0)),
+                    target_preview=_mask_target(j.query_type, j.normalized_input_encrypted),
+                )
+            )
+
+    items.sort(key=lambda x: x.created_at, reverse=(sort == "newest"))
+    return items[offset : offset + limit]
 
 
 @router.get("/{investigation_id}", response_model=InvestigateResponse)
@@ -439,9 +501,49 @@ async def get_investigation(
 ) -> InvestigateResponse:
     stmt = select(Investigation).where(Investigation.id == investigation_id)
     inv = (await db.execute(stmt)).scalar_one_or_none()
-    if inv is None or inv.owner_user_id != current_user.id:
+    if inv is not None:
+        if inv.owner_user_id != current_user.id:
+            raise NotFoundError("Investigation not found")
+        return InvestigateResponse(**inv.result_json)
+
+    ostmt = select(OsintJob).where(OsintJob.id == investigation_id)
+    job = (await db.execute(ostmt)).scalar_one_or_none()
+    if job is None or job.requesting_user_id != current_user.id:
         raise NotFoundError("Investigation not found")
-    return InvestigateResponse(**inv.result_json)
+
+    fstmt = (
+        select(IntelligenceResult)
+        .where(IntelligenceResult.osint_job_id == job.id)
+        .order_by(IntelligenceResult.collected_at.asc())
+    )
+    frows = list((await db.execute(fstmt)).scalars().all())
+    findings = [_to_finding(r).model_dump(mode="json") for r in frows]
+    return InvestigateResponse(
+        success=job.status != "failed",
+        investigation_id=job.id,
+        status=job.status,
+        input_type=job.query_type,
+        enabled_services=["osint"],
+        service_statuses={
+            "osint": {
+                "status": job.status,
+                "providers": list(job.selected_providers),
+                "errors": job.provider_errors or [],
+            }
+        },
+        created_at=job.created_at,
+        completed_at=job.completed_at,
+        osint={
+            "findings": findings,
+            "sources": list(job.selected_providers),
+            "provider_errors": job.provider_errors or [],
+        },
+        ai_analysis={
+            "summary": "Standalone OSINT job. Open the AI Intelligence screen and select this investigation to run AI analysis.",
+            "confidence": "unverified",
+            "limitations": [],
+        },
+    )
 
 
 @router.post("/{investigation_id}/cancel")
@@ -477,4 +579,42 @@ async def cancel_investigation(
         "status": inv.status,
         "cancelled": inv.cancelled,
         "cancellation_note": note,
+    }
+
+
+@router.delete("/{investigation_id}")
+async def delete_investigation(
+    investigation_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+) -> dict:
+    """Delete an owner-scoped Investigation or OsintJob record."""
+    stmt = select(Investigation).where(Investigation.id == investigation_id)
+    inv = (await db.execute(stmt)).scalar_one_or_none()
+    if inv is not None:
+        if inv.owner_user_id != current_user.id:
+            raise NotFoundError("Investigation not found")
+        await db.delete(inv)
+        await db.flush()
+        return {
+            "success": True,
+            "deleted_id": investigation_id,
+            "record_type": "investigation",
+        }
+
+    ostmt = select(OsintJob).where(OsintJob.id == investigation_id)
+    job = (await db.execute(ostmt)).scalar_one_or_none()
+    if job is None or job.requesting_user_id != current_user.id:
+        raise NotFoundError("Investigation not found")
+
+    fstmt = select(IntelligenceResult).where(IntelligenceResult.osint_job_id == job.id)
+    frows = list((await db.execute(fstmt)).scalars().all())
+    for row in frows:
+        await db.delete(row)
+    await db.delete(job)
+    await db.flush()
+    return {
+        "success": True,
+        "deleted_id": investigation_id,
+        "record_type": "osint_job",
     }

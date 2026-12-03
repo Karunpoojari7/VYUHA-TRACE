@@ -203,25 +203,48 @@ def luhn_checksum_valid(digits: str) -> bool:
 
 
 def analyze_imei(imei_str: str) -> dict[str, Any]:
-    """Perform structural 15-digit IMEI validation, Luhn check, and TAC extraction."""
+    """Perform structural 15-digit IMEI (Luhn) or 16-digit IMEISV validation and TAC extraction."""
     cleaned = re.sub(r"[\s\-]", "", imei_str.strip())
-    if not cleaned.isdigit() or len(cleaned) != 15:
+    if not cleaned.isdigit() or len(cleaned) not in (15, 16):
         return {
             "is_valid": False,
             "format_valid": False,
+            "format_type": "invalid",
+            "luhn_applicable": False,
             "luhn_valid": False,
             "normalized": cleaned,
-            "error": "IMEI must be exactly 15 numeric digits",
+            "tac": cleaned[:8] if cleaned.isdigit() and len(cleaned) >= 8 else None,
+            "error": "IMEI must be 15 digits (IMEI) or 16 digits (IMEISV)",
+        }
+
+    tac = cleaned[:8]
+    serial_number = cleaned[8:14]
+
+    if len(cleaned) == 16:
+        svn = cleaned[14:16]
+        return {
+            "is_valid": True,
+            "format_valid": True,
+            "format_type": "IMEISV_16",
+            "luhn_applicable": False,
+            "luhn_valid": None,
+            "normalized": cleaned,
+            "tac": tac,
+            "serial_number": serial_number,
+            "software_version_number": svn,
+            "authenticity_note": (
+                "16-digit IMEISV uses a 2-digit Software Version Number (SVN) and has no Luhn check digit; does not verify physical device authenticity."
+            ),
         }
 
     luhn_ok = luhn_checksum_valid(cleaned)
-    tac = cleaned[:8]
-    serial_number = cleaned[8:14]
     check_digit = cleaned[14]
 
     return {
         "is_valid": luhn_ok,
         "format_valid": True,
+        "format_type": "IMEI_15",
+        "luhn_applicable": True,
         "luhn_valid": luhn_ok,
         "normalized": cleaned,
         "tac": tac,
