@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <rect width="400" height="400" rx="64" fill="#07111F"/>
+  <defs>
+    <linearGradient id="vGradP" x1="110" y1="70" x2="290" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F8FC"/>
+      <stop offset="100%" stop-color="#9BAEC3"/>
+    </linearGradient>
+    <linearGradient id="pinGradP" x1="200" y1="84" x2="200" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#19C8E8"/>
+      <stop offset="100%" stop-color="#168BFF"/>
+    </linearGradient>
+  </defs>
+  <path d="M162 118 A40 40 0 0 1 238 118" stroke="#168BFF" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+  <line x1="200" y1="64" x2="200" y2="76" stroke="#19C8E8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M126 84 L166 84 L200 174 L234 84 L274 84 L210 230 L190 230 Z" fill="url(#vGradP)"/>
+  <path d="M200 82 C185.6 82 174 93.6 174 108 C174 126.5 200 150 200 150 C200 150 226 126.5 226 108 C226 93.6 214.4 82 200 82 Z" fill="url(#pinGradP)"/>
+  <circle cx="200" cy="108" r="9" fill="#07111F"/>
+  <path d="M112 172 C134 200 270 166 290 128" stroke="#19C8E8" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="276" cy="142" r="5.5" fill="#19C8E8"/>
+  <text x="200" y="294" text-anchor="middle" fill="#F5F8FC" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="8">VYUHA</text>
+  <line x1="88" y1="328" x2="128" y2="328" stroke="#168BFF" stroke-width="2" opacity="0.7"/>
+  <text x="200" y="335" text-anchor="middle" fill="#19C8E8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="10">TRACE</text>
+  <line x1="272" y1="328" x2="312" y2="328" stroke="#168BFF" stroke-width="2" opacity="0.7"/>
+</svg>

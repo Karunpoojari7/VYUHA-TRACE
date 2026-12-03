@@ -4,7 +4,8 @@ import 'package:vyuha_trace_mobile/core/widgets/finding_card.dart';
 import 'package:vyuha_trace_mobile/shared/models/api_models.dart';
 
 void main() {
-  testWidgets('FindingCard never presents ai_interpretation as verified', (tester) async {
+  testWidgets('FindingCard never presents ai_interpretation as verified',
+      (tester) async {
     const finding = IntelligenceFindingModel(
       findingId: 'ai-1',
       findingType: 'ai_interpretation',

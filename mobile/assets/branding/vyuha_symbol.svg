@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="vGrad" x1="48" y1="56" x2="208" y2="212" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F8FC"/>
+      <stop offset="100%" stop-color="#9BAEC3"/>
+    </linearGradient>
+    <linearGradient id="pinGrad" x1="128" y1="68" x2="128" y2="126" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#19C8E8"/>
+      <stop offset="100%" stop-color="#168BFF"/>
+    </linearGradient>
+    <linearGradient id="orbitGrad" x1="36" y1="164" x2="220" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#19C8E8"/>
+      <stop offset="100%" stop-color="#168BFF"/>
+    </linearGradient>
+  </defs>
+  <!-- Subtle reticle arc -->
+  <path d="M90 100 A40 40 0 0 1 166 100" stroke="#168BFF" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+  <line x1="128" y1="48" x2="128" y2="60" stroke="#19C8E8" stroke-width="4" stroke-linecap="round"/>
+  <!-- Geometric V -->
+  <path d="M54 68 L94 68 L128 158 L162 68 L202 68 L138 214 L118 214 Z" fill="url(#vGrad)"/>
+  <!-- Location pin inside V notch -->
+  <path d="M128 66 C113.6 66 102 77.6 102 92 C102 110.5 128 134 128 134 C128 134 154 110.5 154 92 C154 77.6 142.4 66 128 66 Z" fill="url(#pinGrad)"/>
+  <circle cx="128" cy="92" r="9" fill="#07111F"/>
+  <!-- Orbital tracking arc -->
+  <path d="M40 156 C62 184 198 150 218 112" stroke="url(#orbitGrad)" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+  <circle cx="204" cy="126" r="6" fill="#19C8E8"/>
+</svg>

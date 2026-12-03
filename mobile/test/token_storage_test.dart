@@ -18,7 +18,8 @@ class InMemoryTokenStore implements TokenStore {
   Future<String?> getRefreshToken() async => _refresh;
 
   @override
-  Future<void> saveTokens({required String accessToken, required String refreshToken}) async {
+  Future<void> saveTokens(
+      {required String accessToken, required String refreshToken}) async {
     _access = accessToken;
     _refresh = refreshToken;
   }

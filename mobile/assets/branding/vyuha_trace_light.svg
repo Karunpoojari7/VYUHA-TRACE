@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" fill="none">
+  <path d="M40 24 L58 24 L74 66 L90 24 L108 24 L79 92 L69 92 Z" fill="#07111F"/>
+  <path d="M74 22 C66.8 22 61 27.8 61 35 C61 44.2 74 56 74 56 C74 56 87 44.2 87 35 C87 27.8 81.2 22 74 22 Z" fill="#168BFF"/>
+  <circle cx="74" cy="35" r="4.5" fill="#FFFFFF"/>
+  <path d="M32 66 C44 80 106 64 116 46" stroke="#168BFF" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="110" cy="52" r="3" fill="#19C8E8"/>
+  <text x="140" y="58" fill="#07111F" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="32" font-weight="700" letter-spacing="5">VYUHA</text>
+  <text x="142" y="84" fill="#168BFF" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="7">TRACE</text>
+</svg>
